@@ -1,7 +1,7 @@
 [project]
 name = "Filefinger"
-version = "0.2.0"
-description = "Script Python per calcolare l'hash di un file (SHA256, SHA1 o MD5), con possibilità di salvare il risultato in un file di output"
+version = "0.3.0"
+description = "Script Python (CLI + GUI) per calcolare l'hash di un file (SHA256, SHA1 o MD5), con possibilità di salvare il risultato in un file di output"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
