@@ -1,4 +1,5 @@
 """Interfaccia a riga di comando di Filefinger."""
+
 import argparse
 import sys
 
@@ -11,15 +12,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("file", help="Percorso del file da elaborare")
     parser.add_argument(
-        "-c", "--codifica",
+        "-c",
+        "--codifica",
         choices=ALGORITMI_SUPPORTATI.keys(),
         default="sha256",
-        help="Algoritmo di hashing da utilizzare (default: sha256)"
+        help="Algoritmo di hashing da utilizzare (default: sha256)",
     )
-    parser.add_argument(
-        "-o", "--output",
-        help="File dove salvare l'hash (opzionale)"
-    )
+    parser.add_argument("-o", "--output", help="File dove salvare l'hash (opzionale)")
     return parser
 
 

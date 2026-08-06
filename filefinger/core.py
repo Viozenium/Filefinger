@@ -1,4 +1,5 @@
 """Logica di business per il calcolo e il salvataggio dell'hash di un file."""
+
 import hashlib
 from pathlib import Path
 
@@ -11,7 +12,9 @@ ALGORITMI_SUPPORTATI = {
 CHUNK_SIZE = 8192
 
 
-def calcola_hash(filepath: str, algoritmo: str = "sha256", chunk_size: int = CHUNK_SIZE) -> str:
+def calcola_hash(
+    filepath: str, algoritmo: str = "sha256", chunk_size: int = CHUNK_SIZE
+) -> str:
     path = Path(filepath)
 
     if not path.is_file():
@@ -37,4 +40,6 @@ def salva_hash(risultato: str, output_path: str) -> None:
         with open(output_path, "w") as f:
             f.write(f"{risultato}\n")
     except OSError as e:
-        raise OSError(f"Errore durante la scrittura del file '{output_path}': {e}") from e
+        raise OSError(
+            f"Errore durante la scrittura del file '{output_path}': {e}"
+        ) from e

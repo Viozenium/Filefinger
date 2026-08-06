@@ -1,0 +1,227 @@
+"""Palette dei temi e loro applicazione ai widget ttk."""
+
+import tkinter as tk
+from dataclasses import dataclass
+from tkinter import ttk
+
+from filefinger.config import TEMA_DEFAULT
+
+MONOSPAZIATO = "Courier New"
+
+
+@dataclass(frozen=True)
+class Palette:
+    sfondo: str
+    sfondo_sidebar: str
+    testo: str
+    testo_tenue: str
+    campo_sfondo: str
+    campo_testo: str
+    bordo: str
+    accento: str
+    testo_accento: str
+    hover: str
+
+
+PALETTE: dict[str, Palette] = {
+    "chiaro": Palette(
+        sfondo="#ffffff",
+        sfondo_sidebar="#f2f2f2",
+        testo="#1a1a1a",
+        testo_tenue="#6b6b6b",
+        campo_sfondo="#ffffff",
+        campo_testo="#1a1a1a",
+        bordo="#d0d0d0",
+        accento="#0a66c2",
+        testo_accento="#ffffff",
+        hover="#e5e5e5",
+    ),
+    "scuro": Palette(
+        sfondo="#1e1e1e",
+        sfondo_sidebar="#252526",
+        testo="#e8e8e8",
+        testo_tenue="#9a9a9a",
+        campo_sfondo="#2d2d30",
+        campo_testo="#e8e8e8",
+        bordo="#3f3f46",
+        accento="#3b82f6",
+        testo_accento="#ffffff",
+        hover="#333338",
+    ),
+    "neutro": Palette(
+        sfondo="#e9e6e1",
+        sfondo_sidebar="#dcd8d1",
+        testo="#2f2c28",
+        testo_tenue="#6f6a63",
+        campo_sfondo="#f5f3f0",
+        campo_testo="#2f2c28",
+        bordo="#c4bfb6",
+        accento="#7d8471",
+        testo_accento="#ffffff",
+        hover="#d0ccc4",
+    ),
+}
+
+
+def _rimuovi_anello_focus(style: ttk.Style) -> None:
+    """Toglie dal layout il rettangolo tratteggiato che 'clam' disegna sul widget con focus.
+
+    Gli elementi `*.focus` non sono configurabili tramite colore in modo affidabile:
+    l'unico modo pulito per eliminarli è ridefinire il layout senza di essi.
+    """
+    style.layout(
+        "TRadiobutton",
+        [
+            (
+                "Radiobutton.padding",
+                {
+                    "sticky": "nswe",
+                    "children": [
+                        ("Radiobutton.indicator", {"side": "left", "sticky": ""}),
+                        ("Radiobutton.label", {"side": "left", "sticky": "nswe"}),
+                    ],
+                },
+            )
+        ],
+    )
+    style.layout(
+        "TButton",
+        [
+            (
+                "Button.border",
+                {
+                    "sticky": "nswe",
+                    "border": "1",
+                    "children": [
+                        (
+                            "Button.padding",
+                            {
+                                "sticky": "nswe",
+                                "children": [("Button.label", {"sticky": "nswe"})],
+                            },
+                        )
+                    ],
+                },
+            )
+        ],
+    )
+
+
+def applica_tema(root: tk.Misc, style: ttk.Style, tema: str) -> None:
+    """Applica la palette del tema indicato a tutti i widget ttk della finestra."""
+    palette = PALETTE.get(tema, PALETTE[TEMA_DEFAULT])
+
+    style.theme_use("clam")
+    _rimuovi_anello_focus(style)
+
+    root.configure(background=palette.sfondo)
+
+    style.configure("TFrame", background=palette.sfondo)
+    style.configure("Sidebar.TFrame", background=palette.sfondo_sidebar)
+
+    style.configure("TLabel", background=palette.sfondo, foreground=palette.testo)
+    style.configure(
+        "Sidebar.TLabel", background=palette.sfondo_sidebar, foreground=palette.testo
+    )
+    style.configure(
+        "Titolo.TLabel",
+        background=palette.sfondo,
+        foreground=palette.testo,
+        font=("Segoe UI", 14, "bold"),
+    )
+
+    style.configure(
+        "TButton",
+        background=palette.sfondo_sidebar,
+        foreground=palette.testo,
+        bordercolor=palette.bordo,
+        padding=6,
+    )
+    style.map(
+        "TButton",
+        background=[("pressed", palette.accento), ("active", palette.hover)],
+        foreground=[("pressed", palette.testo_accento)],
+    )
+
+    style.configure(
+        "Sidebar.Toolbutton",
+        background=palette.sfondo_sidebar,
+        foreground=palette.testo,
+        bordercolor=palette.sfondo_sidebar,
+        anchor="w",
+        padding=(12, 10),
+    )
+    style.map(
+        "Sidebar.Toolbutton",
+        background=[("selected", palette.accento), ("active", palette.hover)],
+        foreground=[("selected", palette.testo_accento)],
+    )
+
+    style.configure(
+        "TEntry",
+        fieldbackground=palette.campo_sfondo,
+        foreground=palette.campo_testo,
+        bordercolor=palette.bordo,
+        insertcolor=palette.campo_testo,
+    )
+    style.map("TEntry", fieldbackground=[("readonly", palette.campo_sfondo)])
+
+    style.configure(
+        "TCombobox",
+        fieldbackground=palette.campo_sfondo,
+        background=palette.sfondo_sidebar,
+        foreground=palette.campo_testo,
+        bordercolor=palette.bordo,
+        arrowcolor=palette.testo,
+    )
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", palette.campo_sfondo)],
+        foreground=[("readonly", palette.campo_testo)],
+    )
+
+    style.configure(
+        "TRadiobutton",
+        background=palette.sfondo,
+        foreground=palette.testo,
+        indicatorcolor=palette.campo_sfondo,
+    )
+    style.map("TRadiobutton", background=[("active", palette.sfondo)])
+
+    style.configure("BarraAccento.TFrame", background=palette.accento)
+    style.configure("Divisore.TFrame", background=palette.bordo)
+    style.configure(
+        "Intestazione.TLabel",
+        background=palette.sfondo,
+        foreground=palette.accento,
+        font=(MONOSPAZIATO, 16, "bold"),
+    )
+    style.configure(
+        "Etichetta.TLabel",
+        background=palette.sfondo,
+        foreground=palette.testo_tenue,
+        font=(MONOSPAZIATO, 10),
+    )
+    style.configure(
+        "Valore.TLabel",
+        background=palette.sfondo,
+        foreground=palette.testo,
+        font=(MONOSPAZIATO, 10, "bold"),
+    )
+    style.configure(
+        "Link.TLabel",
+        background=palette.sfondo,
+        foreground=palette.accento,
+        font=(MONOSPAZIATO, 10, "bold"),
+    )
+    style.configure(
+        "LinkHover.TLabel",
+        background=palette.sfondo,
+        foreground=palette.testo,
+        font=(MONOSPAZIATO, 10, "bold"),
+    )
+
+    root.option_add("*TCombobox*Listbox.background", palette.campo_sfondo)
+    root.option_add("*TCombobox*Listbox.foreground", palette.campo_testo)
+    root.option_add("*TCombobox*Listbox.selectBackground", palette.accento)
+    root.option_add("*TCombobox*Listbox.selectForeground", palette.testo_accento)

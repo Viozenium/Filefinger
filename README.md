@@ -33,11 +33,25 @@ Filefinger/
 │   ├── __init__.py
 │   ├── core.py
 │   ├── cli.py
-│   └── gui.py
+│   ├── config.py
+│   ├── i18n.py
+│   ├── theme.py
+│   └── gui/
+│       ├── __init__.py
+│       ├── app.py
+│       └── views/
+│           ├── __init__.py
+│           ├── base.py
+│           ├── hash_view.py
+│           ├── settings_view.py
+│           └── info_view.py
 ├── pyproject.toml
 ├── LICENSE
 └── README.md
 ```
+
+Ogni modulo ha una responsabilità unica: `core.py` calcola gli hash, `config.py` gestisce la persistenza delle impostazioni, `i18n.py` le traduzioni, `theme.py` le palette dei temi.
+La GUI si limita a comporre questi servizi: `app.py` gestisce finestra e navigazione, mentre ogni schermata della sidebar vive in una view separata.
 
 ### Requisiti
 
@@ -59,7 +73,15 @@ Avviata automaticamente se lo script viene lanciato senza argomenti:
 python main.py
 ```
 
-Si apre una finestra in cui è possibile scegliere il file, l'algoritmo, calcolare l'hash e salvarlo su file.
+Si apre una finestra con una sidebar di navigazione a tre sezioni:
+
+- **Calcolo hash** — selezione del file, scelta dell'algoritmo, calcolo e visualizzazione a schermo del risultato, con salvataggio opzionale su file.
+- **Impostazioni** — scelta della lingua (Italiano / Inglese) e del tema (Chiaro / Scuro / Neutro).
+- **Informazioni** — autore, versione, licenza e link al profilo GitHub.
+
+Le impostazioni vengono applicate subito e salvate automaticamente in un file `.env` nella cartella del progetto, così da essere ripristinate al riavvio.
+Il file usa le chiavi `FILEFINGER_LINGUA` e `FILEFINGER_TEMA`; eventuali altre chiavi già presenti nel `.env` non vengono modificate.
+Se il file non esiste o contiene valori non validi, si usano i default (italiano, tema chiaro).
 
 #### Modalità CLI
 
@@ -117,11 +139,25 @@ Filefinger/
 │   ├── __init__.py
 │   ├── core.py
 │   ├── cli.py
-│   └── gui.py
+│   ├── config.py
+│   ├── i18n.py
+│   ├── theme.py
+│   └── gui/
+│       ├── __init__.py
+│       ├── app.py
+│       └── views/
+│           ├── __init__.py
+│           ├── base.py
+│           ├── hash_view.py
+│           ├── settings_view.py
+│           └── info_view.py
 ├── pyproject.toml
 ├── LICENSE
 └── README.md
 ```
+
+Each module has a single responsibility: `core.py` computes hashes, `config.py` handles settings persistence, `i18n.py` translations, `theme.py` theme palettes.
+The GUI only composes these services: `app.py` handles the window and navigation, while each sidebar screen lives in its own view.
 
 ### Requirements
 
@@ -143,7 +179,15 @@ Launched automatically when the script is run with no arguments:
 python main.py
 ```
 
-A window opens where you can pick the file and algorithm, compute the hash, and save it to a file.
+A window opens with a three-section navigation sidebar:
+
+- **Hash calculation** — pick the file, choose the algorithm, compute and display the result on screen, optionally saving it to a file.
+- **Settings** — language (Italian / English) and theme (Light / Dark / Neutral).
+- **About** — author, version, license and a link to the GitHub profile.
+
+Settings are applied immediately and saved automatically to a `.env` file in the project folder, so they are restored on the next launch.
+The file uses the `FILEFINGER_LINGUA` and `FILEFINGER_TEMA` keys; any other keys already present in `.env` are left untouched.
+If the file is missing or holds invalid values, the defaults are used (Italian, light theme).
 
 #### CLI mode
 
@@ -169,6 +213,13 @@ If `-o` is omitted, the hash is only printed to screen:
 ---
 
 ## Changelog
+
+### v0.4.0
+
+- GUI riorganizzata con sidebar a tre sezioni: Calcolo hash, Impostazioni, Informazioni
+- Aggiunto cambio lingua ITA/EN e cambio tema (chiaro / scuro / neutro)
+- Impostazioni salvate e ricaricate automaticamente da un file `.env`
+- Nuovi moduli dedicati: `config.py` (persistenza), `i18n.py` (traduzioni), `theme.py` (palette)
 
 ### v0.3.0
 

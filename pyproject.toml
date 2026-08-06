@@ -1,8 +1,9 @@
 [project]
 name = "Filefinger"
-version = "0.3.0"
+version = "0.4.0"
 description = "Script Python (CLI + GUI) per calcolare l'hash di un file (SHA256, SHA1 o MD5), con possibilità di salvare il risultato in un file di output"
 readme = "README.md"
+authors = [{ name = "Viozenium" }]
 requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = []
