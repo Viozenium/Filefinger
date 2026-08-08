@@ -21,6 +21,8 @@ class Palette:
     accento: str
     testo_accento: str
     hover: str
+    successo: str
+    errore: str
 
 
 PALETTE: dict[str, Palette] = {
@@ -35,6 +37,8 @@ PALETTE: dict[str, Palette] = {
         accento="#0a66c2",
         testo_accento="#ffffff",
         hover="#e5e5e5",
+        successo="#1a7f37",
+        errore="#c0392b",
     ),
     "scuro": Palette(
         sfondo="#1e1e1e",
@@ -47,6 +51,8 @@ PALETTE: dict[str, Palette] = {
         accento="#3b82f6",
         testo_accento="#ffffff",
         hover="#333338",
+        successo="#4ade80",
+        errore="#f87171",
     ),
     "neutro": Palette(
         sfondo="#e9e6e1",
@@ -59,6 +65,8 @@ PALETTE: dict[str, Palette] = {
         accento="#7d8471",
         testo_accento="#ffffff",
         hover="#d0ccc4",
+        successo="#4c7a44",
+        errore="#a8452f",
     ),
 }
 
@@ -187,6 +195,21 @@ def applica_tema(root: tk.Misc, style: ttk.Style, tema: str) -> None:
         indicatorcolor=palette.campo_sfondo,
     )
     style.map("TRadiobutton", background=[("active", palette.sfondo)])
+
+    style.configure(
+        "Horizontal.TProgressbar",
+        background=palette.accento,
+        troughcolor=palette.campo_sfondo,
+        bordercolor=palette.bordo,
+        lightcolor=palette.accento,
+        darkcolor=palette.accento,
+    )
+    style.configure(
+        "EsitoOk.TLabel", background=palette.sfondo, foreground=palette.successo
+    )
+    style.configure(
+        "EsitoKo.TLabel", background=palette.sfondo, foreground=palette.errore
+    )
 
     style.configure("BarraAccento.TFrame", background=palette.accento)
     style.configure("Divisore.TFrame", background=palette.bordo)

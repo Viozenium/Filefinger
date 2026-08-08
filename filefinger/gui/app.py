@@ -26,8 +26,8 @@ class FilefingerApp(tk.Tk):
         self.style = ttk.Style(self)
 
         self.title(self.t("app.titolo"))
-        self.geometry("760x460")
-        self.minsize(680, 420)
+        self.geometry("780x570")
+        self.minsize(700, 540)
 
         self.vista_var = tk.StringVar(value=VOCI_MENU[0][0])
         self._voci_sidebar: list[tuple[ttk.Radiobutton, str]] = []
