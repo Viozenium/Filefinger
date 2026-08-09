@@ -5,9 +5,31 @@ sono supportate righe `CHIAVE=valore`, commenti (`#`) e righe vuote.
 Le chiavi non gestite da Filefinger vengono preservate durante il salvataggio.
 """
 
+import os
+import sys
 from pathlib import Path
 
-ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+
+def _cartella_impostazioni() -> Path:
+    """Cartella in cui vive il file .env.
+
+    Eseguendo dai sorgenti si usa la cartella del progetto, comoda durante lo
+    sviluppo. In un eseguibile PyInstaller non è possibile: `__file__` punta
+    alla directory temporanea in cui il pacchetto si scompatta, che viene
+    cancellata all'uscita, quindi le impostazioni andrebbero perse a ogni
+    chiusura. In quel caso si usa la cartella di configurazione dell'utente.
+    """
+    if not getattr(sys, "frozen", False):
+        return Path(__file__).resolve().parent.parent
+
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home())
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return base / "Filefinger"
+
+
+ENV_PATH = _cartella_impostazioni() / ".env"
 
 CHIAVE_LINGUA = "FILEFINGER_LINGUA"
 CHIAVE_TEMA = "FILEFINGER_TEMA"
@@ -39,6 +61,7 @@ def _leggi_env(env_path: Path) -> dict[str, str]:
 def _scrivi_env(env_path: Path, valori: dict[str, str]) -> None:
     righe = [f"{chiave}={valore}" for chiave, valore in valori.items()]
     try:
+        env_path.parent.mkdir(parents=True, exist_ok=True)
         env_path.write_text("\n".join(righe) + "\n", encoding="utf-8")
     except OSError as e:
         raise OSError(

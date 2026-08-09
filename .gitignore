@@ -31,6 +31,8 @@ MANIFEST
 #   before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
 *.spec
+# filefinger.spec non è generato, la configurazione di build, va versionata.
+!filefinger.spec
 
 # Installer logs
 pip-log.txt

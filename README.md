@@ -81,9 +81,19 @@ Si apre una finestra con una sidebar di navigazione a tre sezioni:
 - **Impostazioni** - scelta della lingua (Italiano / Inglese) e del tema (Chiaro / Scuro / Neutro).
 - **Informazioni** - autore, versione, licenza e link al profilo GitHub.
 
-Le impostazioni vengono applicate subito e salvate automaticamente in un file `.env` nella cartella del progetto, così da essere ripristinate al riavvio.
+Le impostazioni vengono applicate subito e salvate automaticamente in un file `.env`, così da essere ripristinate al riavvio.
 Il file usa le chiavi `FILEFINGER_LINGUA` e `FILEFINGER_TEMA`; eventuali altre chiavi già presenti nel `.env` non vengono modificate.
 Se il file non esiste o contiene valori non validi, si usano i default (italiano, tema chiaro).
+
+La posizione del file dipende da come si avvia il programma:
+
+| Avvio | Percorso del `.env` |
+| --- | --- |
+| Dai sorgenti | cartella del progetto |
+| Da eseguibile (Windows) | `%APPDATA%\Filefinger\` |
+| Da eseguibile (Linux/macOS) | `$XDG_CONFIG_HOME/Filefinger/`, altrimenti `~/.config/Filefinger/` |
+
+L'eseguibile non può usare la propria cartella perché PyInstaller si scompatta in una directory temporanea, cancellata alla chiusura, le impostazioni andrebbero perse a ogni uscita.
 
 #### Modalità CLI
 
@@ -109,6 +119,34 @@ python main.py file.exe -v 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6
 ```
 
 Il confronto ignora maiuscole/minuscole e spazi ai bordi. Il comando esce con codice 0 se l'hash corrisponde e 1 se non corrisponde, così da poter essere usato negli script.
+
+### Creare l'eseguibile
+
+Il repository contiene `filefinger.spec`, la configurazione di build già pronta.
+Con [PyInstaller](https://pyinstaller.org/) installato basta un comando:
+
+```
+pyinstaller --clean filefinger.spec
+```
+
+L'eseguibile viene prodotto in `dist/Filefinger.exe`, un unico file, che non richiede Python sulla macchina di destinazione.
+L'opzione `--clean` svuota la cache di PyInstaller prima del build e non è obbligatoria, non può stare nello spec perché riguarda il processo di build e non ciò che viene costruito.
+
+Due impostazioni si trovano nel blocco `EXE` in fondo allo spec:
+
+- `console=False` - nessuna finestra di console all'avvio della GUI.
+    Con questa impostazione la modalità CLI resta silenziosa, perché l'eseguibile non ha uno stdout su cui stampare.
+    Imposta `console=True` se ti serve un eseguibile utilizzabile da riga di comando.
+- `icon=None` - indica qui il percorso di un file `.ico` per personalizzare l'icona.
+
+Note pratiche:
+
+- L'eseguibile pesa una decina di MB, tkinter porta con sé le librerie Tcl/Tk.
+- Gli eseguibili "onefile" prodotti da PyInstaller vengono spesso segnalati come falsi positivi da Windows Defender e SmartScreen.
+    È un problema noto, che si risolve solo firmando l'eseguibile con un certificato.
+- Lo spec esclude dal pacchetto alcuni moduli della libreria standard che Filefinger non usa, per alleggerire l'eseguibile.
+    Se il build fallisce con un errore di import, svuotare la lista `excludes` è la prima cosa da provare.
+- `build/` e `dist/` sono già esclusi dal versionamento, `filefinger.spec` invece è versionato, perché è configurazione e non un file rigenerato a ogni build.
 
 ### Note
 
@@ -199,9 +237,19 @@ A window opens with a three-section navigation sidebar:
 - **Settings** - language (Italian / English) and theme (Light / Dark / Neutral).
 - **About** - author, version, license and a link to the GitHub profile.
 
-Settings are applied immediately and saved automatically to a `.env` file in the project folder, so they are restored on the next launch.
+Settings are applied immediately and saved automatically to a `.env` file, so they are restored on the next launch.
 The file uses the `FILEFINGER_LINGUA` and `FILEFINGER_TEMA` keys; any other keys already present in `.env` are left untouched.
 If the file is missing or holds invalid values, the defaults are used (Italian, light theme).
+
+Its location depends on how the program is started:
+
+| Launched | `.env` path |
+| --- | --- |
+| From source | project folder |
+| From executable (Windows) | `%APPDATA%\Filefinger\` |
+| From executable (Linux/macOS) | `$XDG_CONFIG_HOME/Filefinger/`, otherwise `~/.config/Filefinger/` |
+
+The executable cannot use its own folder because PyInstaller unpacks into a temporary directory that is deleted on exit, settings would be lost every time the app closes.
 
 #### CLI mode
 
@@ -228,6 +276,34 @@ python main.py file.exe -v 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6
 
 The comparison ignores case and surrounding whitespace. The command exits with code 0 if the hash matches and 1 if it does not, so it can be used in scripts.
 
+### Building the executable
+
+The repository ships `filefinger.spec`, a ready-made build configuration.
+With [PyInstaller](https://pyinstaller.org/) installed, a single command is enough:
+
+```
+pyinstaller --clean filefinger.spec
+```
+
+The executable is produced at `dist/Filefinger.exe`, a single file that does not require Python on the target machine.
+The `--clean` option wipes PyInstaller's cache before building and is not mandatory, it cannot live in the spec because it concerns the build process rather than what gets built.
+
+Two settings live in the `EXE` block at the bottom of the spec:
+
+- `console=False` - no console window when the GUI starts.
+    With this setting CLI mode stays silent, because the executable has no stdout to print to.
+    Set `console=True` if you need a command-line usable executable.
+- `icon=None` - point this at an `.ico` file to customise the executable's icon.
+
+Practical notes:
+
+- The executable weighs around ten MB: tkinter brings the Tcl/Tk libraries along.
+- PyInstaller "onefile" executables are frequently flagged as false positives by Windows Defender and SmartScreen.
+    This is a known issue, solved only by signing the executable with a certificate.
+- The spec excludes a few standard-library modules Filefinger does not use, to keep the executable smaller.
+    If the build fails with an import error, emptying the `excludes` list is the first thing to try.
+- `build/` and `dist/` are already excluded from version control; `filefinger.spec` is versioned instead, since it is configuration rather than a file regenerated on every build.
+
 ### Notes
 
 - The output file is overwritten if it already exists.
@@ -237,6 +313,12 @@ The comparison ignores case and surrounding whitespace. The command exits with c
 ---
 
 ## Changelog
+
+### v0.6.0
+
+- Aggiunto `filefinger.spec`, configurazione PyInstaller per generare l'eseguibile standalone con un solo comando
+- Le impostazioni vengono salvate nella cartella di configurazione dell'utente (`%APPDATA%\Filefinger\`) quando il programma gira come eseguibile, la cartella temporanea di PyInstaller viene cancellata alla chiusura e le impostazioni andrebbero perse
+- La cartella delle impostazioni viene creata automaticamente al primo salvataggio
 
 ### v0.5.0
 

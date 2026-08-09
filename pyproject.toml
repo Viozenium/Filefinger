@@ -1,6 +1,6 @@
 [project]
 name = "Filefinger"
-version = "0.5.0"
+version = "0.6.0"
 description = "Script Python (CLI + GUI) per calcolare e verificare l'hash di un file (SHA256, SHA384, SHA512, BLAKE2b, SHA1 o MD5), con possibilità di salvare il risultato in un file di output"
 readme = "README.md"
 authors = [{ name = "Viozenium" }]

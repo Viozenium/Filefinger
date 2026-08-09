@@ -1,6 +1,6 @@
 """Filefinger: calcolo dell'hash di un file (SHA256, SHA1, MD5)."""
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 __author__ = "Viozenium"
 __license__ = "MIT"
 
