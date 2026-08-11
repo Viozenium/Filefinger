@@ -47,6 +47,14 @@ Filefinger/
 │           ├── hash_view.py
 │           ├── settings_view.py
 │           └── info_view.py
+├── tests/
+│   ├── test_core.py
+│   ├── test_config.py
+│   ├── test_cli.py
+│   ├── test_i18n.py
+│   ├── test_theme.py
+│   └── test_gui.py
+├── filefinger.spec
 ├── pyproject.toml
 ├── LICENSE
 └── README.md
@@ -119,6 +127,24 @@ python main.py file.exe -v 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6
 ```
 
 Il confronto ignora maiuscole/minuscole e spazi ai bordi. Il comando esce con codice 0 se l'hash corrisponde e 1 se non corrisponde, così da poter essere usato negli script.
+
+### Test
+
+I test usano `unittest` della libreria standard:
+
+```
+python -m unittest discover -s tests
+```
+
+Sono compatibili anche con pytest:
+
+```
+pytest
+```
+
+La suite copre il calcolo e la verifica degli hash, la persistenza delle impostazioni (compresi i percorsi usati dall'eseguibile), la CLI con i suoi codici di uscita, la coerenza
+delle traduzioni e delle palette, e l'interfaccia grafica.
+I test della GUI vengono saltati automaticamente dove tkinter non può aprire una finestra.
 
 ### Creare l'eseguibile
 
@@ -203,6 +229,14 @@ Filefinger/
 │           ├── hash_view.py
 │           ├── settings_view.py
 │           └── info_view.py
+├── tests/
+│   ├── test_core.py
+│   ├── test_config.py
+│   ├── test_cli.py
+│   ├── test_i18n.py
+│   ├── test_theme.py
+│   └── test_gui.py
+├── filefinger.spec
 ├── pyproject.toml
 ├── LICENSE
 └── README.md
@@ -276,6 +310,23 @@ python main.py file.exe -v 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6
 
 The comparison ignores case and surrounding whitespace. The command exits with code 0 if the hash matches and 1 if it does not, so it can be used in scripts.
 
+### Tests
+
+Tests use the standard library's `unittest`, so they run without installing anything:
+
+```
+python -m unittest discover -s tests
+```
+
+They are pytest-compatible too:
+
+```
+pytest
+```
+
+The suite covers hash computation and verification, settings persistence (including the paths used by the executable), the CLI with its exit codes, translation and palette consistency, and the graphical interface.
+GUI tests are skipped automatically where tkinter cannot open a window.
+
 ### Building the executable
 
 The repository ships `filefinger.spec`, a ready-made build configuration.
@@ -313,6 +364,12 @@ Practical notes:
 ---
 
 ## Changelog
+
+### v1.0.0
+
+- Aggiunta la suite di test automatici (83 test): logica di hashing, persistenza delle impostazioni, CLI, traduzioni, palette e interfaccia grafica
+- I test usano `unittest` della libreria standard, quindi girano senza installare dipendenze, e restano compatibili con pytest
+- Rimossa la chiave di traduzione `info.titolo`, rimasta inutilizzata dopo il rifacimento della sezione Informazioni e individuata dai nuovi test
 
 ### v0.6.0
 
