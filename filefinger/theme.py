@@ -115,6 +115,28 @@ def _rimuovi_anello_focus(style: ttk.Style) -> None:
     )
 
 
+def _aggiorna_tendine(widget: tk.Misc, palette: Palette) -> None:
+    """Ricolora le tendine dei combobox già esistenti.
+
+    La lista è un widget tk creato alla prima apertura: `option_add` vale solo per
+    quelle ancora da creare, le altre conserverebbero i colori del tema precedente.
+    """
+    colori = {
+        "-background": palette.campo_sfondo,
+        "-foreground": palette.campo_testo,
+        "-selectbackground": palette.accento,
+        "-selectforeground": palette.testo_accento,
+    }
+    for figlio in widget.winfo_children():
+        if figlio.winfo_class() != "TCombobox":
+            _aggiorna_tendine(figlio, palette)
+            continue
+        lista = f"{figlio}.popdown.f.l"
+        if int(figlio.tk.call("winfo", "exists", lista)):
+            for opzione, colore in colori.items():
+                figlio.tk.call(lista, "configure", opzione, colore)
+
+
 def applica_tema(root: tk.Misc, style: ttk.Style, tema: str) -> None:
     """Applica la palette del tema indicato a tutti i widget ttk della finestra."""
     palette = PALETTE.get(tema, PALETTE[TEMA_DEFAULT])
@@ -138,17 +160,27 @@ def applica_tema(root: tk.Misc, style: ttk.Style, tema: str) -> None:
         font=("Segoe UI", 14, "bold"),
     )
 
+    # In 'clam' lightcolor e darkcolor disegnano il rilievo interno al bordo: vanno
+    # allineati allo sfondo del widget, altrimenti restano chiari in ogni tema.
     style.configure(
         "TButton",
         background=palette.sfondo_sidebar,
         foreground=palette.testo,
         bordercolor=palette.bordo,
+        lightcolor=palette.sfondo_sidebar,
+        darkcolor=palette.sfondo_sidebar,
         padding=6,
     )
+    sfondo_pulsante = [("pressed", palette.accento), ("active", palette.hover)]
     style.map(
         "TButton",
-        background=[("pressed", palette.accento), ("active", palette.hover)],
-        foreground=[("pressed", palette.testo_accento)],
+        background=sfondo_pulsante,
+        lightcolor=sfondo_pulsante,
+        darkcolor=sfondo_pulsante,
+        foreground=[
+            ("disabled", palette.testo_tenue),
+            ("pressed", palette.testo_accento),
+        ],
     )
 
     style.configure(
@@ -156,23 +188,37 @@ def applica_tema(root: tk.Misc, style: ttk.Style, tema: str) -> None:
         background=palette.sfondo_sidebar,
         foreground=palette.testo,
         bordercolor=palette.sfondo_sidebar,
+        lightcolor=palette.sfondo_sidebar,
+        darkcolor=palette.sfondo_sidebar,
         anchor="w",
         padding=(12, 10),
     )
+    sfondo_voce = [("selected", palette.accento), ("active", palette.hover)]
     style.map(
         "Sidebar.Toolbutton",
-        background=[("selected", palette.accento), ("active", palette.hover)],
+        background=sfondo_voce,
+        lightcolor=sfondo_voce,
+        darkcolor=sfondo_voce,
         foreground=[("selected", palette.testo_accento)],
     )
 
     style.configure(
         "TEntry",
+        background=palette.sfondo,  # colore degli angoli del bordo
         fieldbackground=palette.campo_sfondo,
         foreground=palette.campo_testo,
         bordercolor=palette.bordo,
+        lightcolor=palette.campo_sfondo,
+        darkcolor=palette.campo_sfondo,
         insertcolor=palette.campo_testo,
     )
-    style.map("TEntry", fieldbackground=[("readonly", palette.campo_sfondo)])
+    style.map(
+        "TEntry",
+        fieldbackground=[("readonly", palette.campo_sfondo)],
+        bordercolor=[("focus", palette.accento)],
+        lightcolor=[("focus", palette.accento)],
+        darkcolor=[("focus", palette.accento)],
+    )
 
     style.configure(
         "TCombobox",
@@ -180,21 +226,37 @@ def applica_tema(root: tk.Misc, style: ttk.Style, tema: str) -> None:
         background=palette.sfondo_sidebar,
         foreground=palette.campo_testo,
         bordercolor=palette.bordo,
+        lightcolor=palette.campo_sfondo,
+        darkcolor=palette.campo_sfondo,
         arrowcolor=palette.testo,
     )
     style.map(
         "TCombobox",
-        fieldbackground=[("readonly", palette.campo_sfondo)],
-        foreground=[("readonly", palette.campo_testo)],
+        arrowcolor=[("disabled", palette.testo_tenue)],
+        fieldbackground=[
+            ("disabled", palette.sfondo_sidebar),
+            ("readonly", palette.campo_sfondo),
+        ],
+        foreground=[
+            ("disabled", palette.testo_tenue),
+            ("readonly", palette.campo_testo),
+        ],
     )
 
     style.configure(
         "TRadiobutton",
         background=palette.sfondo,
         foreground=palette.testo,
-        indicatorcolor=palette.campo_sfondo,
+        indicatorbackground=palette.campo_sfondo,
+        indicatorforeground=palette.accento,
+        upperbordercolor=palette.bordo,
+        lowerbordercolor=palette.bordo,
     )
-    style.map("TRadiobutton", background=[("active", palette.sfondo)])
+    style.map(
+        "TRadiobutton",
+        background=[("active", palette.sfondo)],
+        indicatorbackground=[("pressed", palette.hover)],
+    )
 
     style.configure(
         "Horizontal.TProgressbar",
@@ -248,3 +310,4 @@ def applica_tema(root: tk.Misc, style: ttk.Style, tema: str) -> None:
     root.option_add("*TCombobox*Listbox.foreground", palette.campo_testo)
     root.option_add("*TCombobox*Listbox.selectBackground", palette.accento)
     root.option_add("*TCombobox*Listbox.selectForeground", palette.testo_accento)
+    _aggiorna_tendine(root, palette)

@@ -1,6 +1,7 @@
 """Test della persistenza delle impostazioni (filefinger/config.py)."""
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -77,6 +78,69 @@ class TestImpostazioni(BaseConEnvTemporaneo):
         Impostazioni(lingua="en", tema="neutro", env_path=self.env).salva()
 
         self.assertEqual(_leggi_env(self.env)["ALTRA_CHIAVE"], "non_toccare")
+
+    def _salva_su(self, contenuto: bytes) -> bytes:
+        self.env.write_bytes(contenuto)
+        Impostazioni(lingua="en", tema="scuro", env_path=self.env).salva()
+        return self.env.read_bytes()
+
+    def test_il_resto_del_file_resta_identico(self) -> None:
+        """Commenti, righe vuote, apici, fine riga e righe non riconosciute."""
+        for a_capo in (b"\n", b"\r\n"):
+            with self.subTest(a_capo=a_capo):
+                righe = [b"# nota", b"", b"A='x # y'", b"export B=1", b"altro", b""]
+                prima = a_capo.join(righe)
+                aggiunta = [b"FILEFINGER_LINGUA=en", b"FILEFINGER_TEMA=scuro", b""]
+                self.assertEqual(
+                    self._salva_su(prima), prima + a_capo.join(aggiunta)
+                )
+
+    def test_aggiorna_le_proprie_chiavi_sul_posto(self) -> None:
+        dopo = self._salva_su(
+            b"A=1\nFILEFINGER_LINGUA=it\nB=2\nFILEFINGER_TEMA=chiaro\nC=3\n"
+        )
+        self.assertEqual(
+            dopo, b"A=1\nFILEFINGER_LINGUA=en\nB=2\nFILEFINGER_TEMA=scuro\nC=3\n"
+        )
+
+    def test_ultima_riga_senza_a_capo(self) -> None:
+        self.assertTrue(self._salva_su(b"A=1").startswith(b"A=1\nFILEFINGER_"))
+
+    def test_byte_non_utf8_non_vengono_persi(self) -> None:
+        prima = "NOME=perché\nSEGRETO=123\n".encode("cp1252")
+        self.assertTrue(self._salva_su(prima).startswith(prima))
+        self.assertEqual(Impostazioni.carica(self.env).tema, "scuro")
+
+    def test_file_non_testuale_non_viene_modificato(self) -> None:
+        """Un .env in UTF-16 (PowerShell lo crea così) diventerebbe illeggibile."""
+        prima = "SEGRETO=123\n".encode("utf-16")
+        with self.assertRaises(OSError):
+            self._salva_su(prima)
+        self.assertEqual(self.env.read_bytes(), prima)
+
+    def test_file_con_bom(self) -> None:
+        """Il BOM non deve nascondere la prima chiave, né andare perso."""
+        prima = "FILEFINGER_LINGUA=en\nA=1\n".encode("utf-8-sig")
+        self.env.write_bytes(prima)
+        self.assertEqual(Impostazioni.carica(self.env).lingua, "en")
+        self.assertEqual(self._salva_su(prima), prima + b"FILEFINGER_TEMA=scuro\n")
+
+    def test_un_testo_piu_corto_non_lascia_residui(self) -> None:
+        dopo = self._salva_su(
+            b"FILEFINGER_LINGUA=valore-molto-lungo-e-non-valido\nFILEFINGER_TEMA=neutro\n"
+        )
+        self.assertEqual(dopo, b"FILEFINGER_LINGUA=en\nFILEFINGER_TEMA=scuro\n")
+
+    @unittest.skipUnless(sys.platform == "win32", "attributo presente solo su Windows")
+    def test_file_nascosto(self) -> None:
+        self.env.write_bytes(b"A=1\n")
+        subprocess.run(["attrib", "+h", str(self.env)], check=True)
+        Impostazioni(tema="scuro", env_path=self.env).salva()
+        self.assertEqual(Impostazioni.carica(self.env).tema, "scuro")
+
+    def test_salvataggi_ripetuti_non_accumulano_righe(self) -> None:
+        prima = self._salva_su(b"A=1\n")
+        self.assertEqual(self._salva_su(prima), prima)
 
     def test_crea_la_cartella_al_primo_salvataggio(self) -> None:
         """Serve all'eseguibile, che salva in %APPDATA%\\Filefinger."""

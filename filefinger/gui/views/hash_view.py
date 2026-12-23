@@ -8,7 +8,9 @@ from tkinter import filedialog, messagebox, ttk
 from filefinger.core import (
     ALGORITMI_SUPPORTATI,
     calcola_hash,
+    pulisci_percorso,
     salva_hash,
+    stesso_file,
     verifica_hash,
 )
 from filefinger.gui.views.base import VistaBase
@@ -26,6 +28,7 @@ class VistaHash(VistaBase):
         self.progresso_var = tk.DoubleVar()
 
         self._coda: queue.Queue | None = None
+        self._calcolato: tuple[str, str] | None = None  # (file, algoritmo) del risultato
         self._esito: bool | None = None
         self._conferma_copia: str | None = None
 
@@ -40,23 +43,24 @@ class VistaHash(VistaBase):
         frame_file = ttk.Frame(self)
         frame_file.grid(row=2, column=0, sticky="ew", pady=(2, 12))
         frame_file.columnconfigure(0, weight=1)
-        ttk.Entry(frame_file, textvariable=self.filepath_var).grid(
-            row=0, column=0, sticky="ew"
-        )
-        self._reg(
+        self.campo_file = ttk.Entry(frame_file, textvariable=self.filepath_var)
+        self.campo_file.grid(row=0, column=0, sticky="ew")
+        self.bottone_sfoglia = self._reg(
             ttk.Button(frame_file, command=self._scegli_file), "hash.sfoglia"
-        ).grid(row=0, column=1, padx=(8, 0))
+        )
+        self.bottone_sfoglia.grid(row=0, column=1, padx=(8, 0))
 
         frame_algo = ttk.Frame(self)
         frame_algo.grid(row=3, column=0, sticky="w", pady=(0, 12))
         self._reg(ttk.Label(frame_algo), "hash.algoritmo").pack(side="left")
-        ttk.Combobox(
+        self.scelta_algoritmo = ttk.Combobox(
             frame_algo,
             textvariable=self.algoritmo_var,
             values=list(ALGORITMI_SUPPORTATI.keys()),
             state="readonly",
             width=12,
-        ).pack(side="left", padx=(8, 0))
+        )
+        self.scelta_algoritmo.pack(side="left", padx=(8, 0))
 
         self._reg(ttk.Label(self), "hash.atteso").grid(row=4, column=0, sticky="w")
         ttk.Entry(self, textvariable=self.atteso_var).grid(
@@ -96,6 +100,11 @@ class VistaHash(VistaBase):
             row=11, column=0, sticky="w"
         )
 
+        # Il risultato mostrato deve sempre riferirsi a ciò che si legge nei campi.
+        self.filepath_var.trace_add("write", self._dati_cambiati)
+        self.algoritmo_var.trace_add("write", self._dati_cambiati)
+        self.atteso_var.trace_add("write", self._confronta)
+
     # ---------------------------------------------------
     # selezione file
 
@@ -105,10 +114,18 @@ class VistaHash(VistaBase):
             self.filepath_var.set(percorso)
             self._azzera_risultato()
 
+    def _dati(self) -> tuple[str, str]:
+        """File e algoritmo indicati nei campi."""
+        return pulisci_percorso(self.filepath_var.get()), self.algoritmo_var.get()
+
+    def _dati_cambiati(self, *_: str) -> None:
+        if self._calcolato is not None and self._calcolato != self._dati():
+            self._azzera_risultato()
+
     def _azzera_risultato(self) -> None:
+        self._calcolato = None
         self.risultato_var.set("")
-        self._esito = None
-        self._mostra_esito()
+        self._confronta()
 
     # ---------------------------------------------------
     # calcolo in background
@@ -117,7 +134,7 @@ class VistaHash(VistaBase):
         if self._coda is not None:  # calcolo già in corso
             return
 
-        filepath = self.filepath_var.get()
+        filepath, algoritmo = self._dati()
         if not filepath:
             messagebox.showwarning(
                 self.app.t("dialogo.attenzione"), self.app.t("hash.nessun_file")
@@ -128,13 +145,11 @@ class VistaHash(VistaBase):
         self._coda = queue.Queue()
         self.progresso_var.set(0)
         self.barra.grid()
-        self.bottone_calcola.configure(
-            state="disabled", text=self.app.t("hash.calcolo")
-        )
+        self._aggiorna_controlli()
 
         threading.Thread(
             target=self._lavora,
-            args=(filepath, self.algoritmo_var.get(), self._coda),
+            args=(filepath, algoritmo, self._coda),
             daemon=True,
         ).start()
         self.after(INTERVALLO_POLL_MS, self._controlla_coda)
@@ -148,8 +163,8 @@ class VistaHash(VistaBase):
                 algoritmo,
                 progresso=lambda fatti, totale: coda.put(("progresso", fatti, totale)),
             )
-        except (FileNotFoundError, OSError, ValueError) as e:
-            coda.put(("errore", str(e)))
+        except Exception as e:  # qualunque errore va consegnato, o la vista resta in attesa
+            coda.put(("errore", e))
             return
         coda.put(("fine", risultato))
 
@@ -167,11 +182,12 @@ class VistaHash(VistaBase):
 
                 elif messaggio[0] == "errore":
                     self._termina_calcolo()
-                    messagebox.showerror(self.app.t("dialogo.errore"), messaggio[1])
+                    self._segnala_errore(messaggio[1])
                     return
 
                 elif messaggio[0] == "fine":
                     self._termina_calcolo()
+                    self._calcolato = self._dati()
                     self.risultato_var.set(messaggio[1])
                     self._confronta()
                     return
@@ -183,17 +199,40 @@ class VistaHash(VistaBase):
     def _termina_calcolo(self) -> None:
         self._coda = None
         self.barra.grid_remove()
-        self.bottone_calcola.configure(state="normal", text=self.app.t("hash.calcola"))
+        self._aggiorna_controlli()
+
+    def _aggiorna_controlli(self) -> None:
+        """Durante il calcolo blocca file e algoritmo, a cui si riferirà il risultato."""
+        in_corso = self._coda is not None
+        self.campo_file.configure(state="readonly" if in_corso else "normal")
+        self.bottone_sfoglia.configure(state="disabled" if in_corso else "normal")
+        self.scelta_algoritmo.configure(state="disabled" if in_corso else "readonly")
+        self.bottone_calcola.configure(
+            state="disabled" if in_corso else "normal",
+            text=self.app.t("hash.calcolo" if in_corso else "hash.calcola"),
+        )
+
+    def _segnala_errore(self, errore: Exception) -> None:
+        percorso, _ = self._dati()
+        if isinstance(errore, FileNotFoundError):
+            self._mostra_errore("errore.file_non_trovato", percorso=percorso)
+        elif isinstance(errore, OSError):
+            self._mostra_errore(
+                "errore.lettura", percorso=percorso, dettaglio=self._dettaglio(errore)
+            )
+        else:
+            self._mostra_errore("errore.imprevisto", dettaglio=self._dettaglio(errore))
 
     # ---------------------------------------------------
     # verifica
 
-    def _confronta(self) -> None:
+    def _confronta(self, *_: str) -> None:
+        risultato = self.risultato_var.get()
         atteso = self.atteso_var.get().strip()
-        if not atteso:
-            self._esito = None
+        if risultato and atteso:
+            self._esito = verifica_hash(risultato, atteso)
         else:
-            self._esito = verifica_hash(self.risultato_var.get(), atteso)
+            self._esito = None
         self._mostra_esito()
 
     def _mostra_esito(self) -> None:
@@ -232,11 +271,12 @@ class VistaHash(VistaBase):
 
     def _salva(self) -> None:
         risultato = self.risultato_var.get()
-        if not risultato:
+        if self._calcolato is None or not risultato:
             messagebox.showwarning(
                 self.app.t("dialogo.attenzione"), self.app.t("hash.nessun_hash")
             )
             return
+        sorgente = self._calcolato[0]
 
         output_path = filedialog.asksaveasfilename(
             title=self.app.t("hash.dialogo_salva"),
@@ -249,10 +289,16 @@ class VistaHash(VistaBase):
         if not output_path:
             return
 
+        if stesso_file(sorgente, output_path):
+            self._mostra_errore("errore.stesso_file", percorso=output_path)
+            return
+
         try:
             salva_hash(risultato, output_path)
         except OSError as e:
-            messagebox.showerror(self.app.t("dialogo.errore"), str(e))
+            self._mostra_errore(
+                "errore.scrittura", percorso=output_path, dettaglio=self._dettaglio(e)
+            )
             return
 
         messagebox.showinfo(
@@ -265,4 +311,5 @@ class VistaHash(VistaBase):
 
     def aggiorna_testi(self) -> None:
         super().aggiorna_testi()
+        self._aggiorna_controlli()
         self._mostra_esito()

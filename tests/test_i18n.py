@@ -75,7 +75,9 @@ class TestCoerenzaTraduzioni(unittest.TestCase):
         mancanti = {
             (percorso.name, valore)
             for percorso, valore in _stringhe_letterali()
-            if FORMA_CHIAVE.fullmatch(valore) and valore not in conosciute
+            if FORMA_CHIAVE.fullmatch(valore)
+            and not valore.endswith(".ico")  # nome di file, non chiave
+            and valore not in conosciute
         }
         self.assertEqual(mancanti, set(), f"chiavi usate ma non tradotte: {mancanti}")
 

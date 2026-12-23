@@ -1,7 +1,7 @@
 """Vista delle impostazioni: lingua e tema, persistiti su .env."""
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import ttk
 
 from filefinger.config import LINGUE_SUPPORTATE, TEMI_SUPPORTATI
 from filefinger.gui.views.base import VistaBase
@@ -53,6 +53,7 @@ class VistaImpostazioni(VistaBase):
         self.nota_label = self._reg(ttk.Label(self), "impostazioni.nota")
         self.nota_label.grid(row=5, column=0, sticky="w", pady=(10, 2))
 
+        self._salvate = False
         self.stato_label = ttk.Label(self)
         self.stato_label.grid(row=6, column=0, sticky="w")
 
@@ -67,15 +68,23 @@ class VistaImpostazioni(VistaBase):
         try:
             azione()
         except OSError as e:
-            messagebox.showerror(self.app.t("dialogo.errore"), str(e))
+            self._salvate = False
+            self._mostra_errore(
+                "errore.impostazioni",
+                percorso=self.app.impostazioni.env_path,
+                dettaglio=self._dettaglio(e),
+            )
+        else:
+            self._salvate = True
         self.lingua_var.set(self.app.impostazioni.lingua)
         self.tema_var.set(self.app.impostazioni.tema)
         self.aggiorna_testi()
 
     def aggiorna_testi(self) -> None:
         super().aggiorna_testi()
-        self.stato_label.configure(
-            text=self.app.t(
-                "impostazioni.salvate", percorso=str(self.app.impostazioni.env_path)
+        testo = ""
+        if self._salvate:
+            testo = self.app.t(
+                "impostazioni.salvate", percorso=self.app.impostazioni.env_path
             )
-        )
+        self.stato_label.configure(text=testo)

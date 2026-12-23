@@ -1,7 +1,7 @@
 """Classe base delle viste: gestisce la traduzione dei testi dei widget."""
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -34,3 +34,13 @@ class VistaBase(ttk.Frame):
         """Riapplica le traduzioni ai widget registrati."""
         for widget, chiave in self._traducibili:
             widget.configure(text=self.app.t(chiave))
+
+    def _mostra_errore(self, chiave: str, **formato: object) -> None:
+        """Mostra un messaggio di errore nella lingua corrente."""
+        messagebox.showerror(self.app.t("dialogo.errore"), self.app.t(chiave, **formato))
+
+    @staticmethod
+    def _dettaglio(errore: Exception) -> str:
+        """Motivo fornito dal sistema operativo, senza il testo (in italiano) della CLI."""
+        causa = errore.__cause__ or errore
+        return getattr(causa, "strerror", None) or str(causa) or type(causa).__name__

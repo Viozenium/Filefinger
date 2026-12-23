@@ -38,6 +38,8 @@ Filefinger/
 │   ├── config.py
 │   ├── i18n.py
 │   ├── theme.py
+│   ├── assets/
+│   │   └── filefinger.ico
 │   └── gui/
 │       ├── __init__.py
 │       ├── app.py
@@ -85,12 +87,13 @@ python main.py
 
 Si apre una finestra con una sidebar di navigazione a tre sezioni:
 
-- **Calcolo hash** - selezione del file, scelta dell'algoritmo, calcolo e visualizzazione a schermo del risultato, con copia negli appunti e salvataggio opzionale su file.
+- **Calcolo hash** - selezione del file, scelta dell'algoritmo, calcolo e visualizzazione a schermo del risultato, con copia negli appunti e salvataggio opzionale su file. Il percorso si può anche incollare, con o senza virgolette.
 - **Impostazioni** - scelta della lingua (Italiano / Inglese) e del tema (Chiaro / Scuro / Neutro).
 - **Informazioni** - autore, versione, licenza e link al profilo GitHub.
 
 Le impostazioni vengono applicate subito e salvate automaticamente in un file `.env`, così da essere ripristinate al riavvio.
-Il file usa le chiavi `FILEFINGER_LINGUA` e `FILEFINGER_TEMA`; eventuali altre chiavi già presenti nel `.env` non vengono modificate.
+Il file usa le chiavi `FILEFINGER_LINGUA` e `FILEFINGER_TEMA`; il resto del `.env` (altre chiavi, commenti, apici) non viene modificato.
+Se il salvataggio fallisce viene mostrato un errore e restano attive le impostazioni precedenti.
 Se il file non esiste o contiene valori non validi, si usano i default (italiano, tema chiaro).
 
 La posizione del file dipende da come si avvia il programma:
@@ -126,7 +129,24 @@ Con `-v` / `--verifica` l'hash calcolato viene confrontato con quello indicato:
 python main.py file.exe -v 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
 ```
 
-Il confronto ignora maiuscole/minuscole e spazi ai bordi. Il comando esce con codice 0 se l'hash corrisponde e 1 se non corrisponde, così da poter essere usato negli script.
+Il confronto ignora maiuscole/minuscole e spazi ai bordi.
+Oltre al solo hash si può indicare, nella CLI come nella GUI, la riga prodotta dagli strumenti più comuni:
+
+| Strumento | Formato |
+| --- | --- |
+| `sha256sum` e simili | `HASH  file`, `HASH *file` |
+| `sha256sum --tag`, `openssl` | `SHA256 (file) = HASH`, `SHA2-256(file)= HASH` |
+| Filefinger, `Get-FileHash` | `SHA256: HASH`, `Hash : HASH`, `SHA256  HASH  file` |
+
+L'algoritmo non viene ricavato dalla riga: va sempre scelto con `-c`, o dal menu nella GUI.
+
+Il codice di uscita permette di usare il comando negli script:
+
+| Codice | Significato |
+| --- | --- |
+| 0 | hash calcolato e, con `-v`, corrispondente |
+| 1 | l'hash non corrisponde a quello atteso |
+| 2 | errore: file non leggibile, output non scrivibile, argomenti non validi |
 
 ### Test
 
@@ -163,7 +183,9 @@ Due impostazioni si trovano nel blocco `EXE` in fondo allo spec:
 - `console=False` - nessuna finestra di console all'avvio della GUI.
     Con questa impostazione la modalità CLI resta silenziosa, perché l'eseguibile non ha uno stdout su cui stampare.
     Imposta `console=True` se ti serve un eseguibile utilizzabile da riga di comando.
-- `icon=None` - indica qui il percorso di un file `.ico` per personalizzare l'icona.
+- `icon='filefinger/assets/filefinger.ico'` - icona dell'eseguibile, la stessa della finestra e della barra delle applicazioni di Windows.
+    È un disegno originale, realizzato per il progetto senza materiale di terzi e distribuito con la stessa licenza MIT.
+    Per cambiarla basta sostituire il file.
 
 Note pratiche:
 
@@ -176,8 +198,8 @@ Note pratiche:
 
 ### Note
 
-- Il file di output viene sovrascritto se già esistente.
-- Se il file da elaborare non esiste, oppure non è leggibile o scrivibile (es. permessi mancanti, percorso non valido), lo script termina con un messaggio di errore e codice di uscita 1 (CLI) o un avviso a schermo (GUI).
+- Il file di output viene sovrascritto se già esistente. Non può però coincidere con il file da elaborare: in quel caso il programma si ferma con un errore, senza modificarlo.
+- Se il file da elaborare non esiste, oppure non è leggibile o scrivibile (es. permessi mancanti, percorso non valido), lo script termina con un messaggio di errore e codice di uscita 2 (CLI) o un avviso a schermo (GUI).
 - Se viene specificato un algoritmo non supportato, `argparse` mostra automaticamente un errore con le opzioni valide.
 
 ---
@@ -220,6 +242,8 @@ Filefinger/
 │   ├── config.py
 │   ├── i18n.py
 │   ├── theme.py
+│   ├── assets/
+│   │   └── filefinger.ico
 │   └── gui/
 │       ├── __init__.py
 │       ├── app.py
@@ -267,12 +291,13 @@ python main.py
 
 A window opens with a three-section navigation sidebar:
 
-- **Hash calculation** - pick the file, choose the algorithm, compute and display the result on screen, copy it to the clipboard or save it to a file.
+- **Hash calculation** - pick the file, choose the algorithm, compute and display the result on screen, copy it to the clipboard or save it to a file. The path can also be pasted, with or without quotes.
 - **Settings** - language (Italian / English) and theme (Light / Dark / Neutral).
 - **About** - author, version, license and a link to the GitHub profile.
 
 Settings are applied immediately and saved automatically to a `.env` file, so they are restored on the next launch.
-The file uses the `FILEFINGER_LINGUA` and `FILEFINGER_TEMA` keys; any other keys already present in `.env` are left untouched.
+The file uses the `FILEFINGER_LINGUA` and `FILEFINGER_TEMA` keys; the rest of `.env` (other keys, comments, quotes) is left untouched.
+If saving fails an error is shown and the previous settings stay active.
 If the file is missing or holds invalid values, the defaults are used (Italian, light theme).
 
 Its location depends on how the program is started:
@@ -308,7 +333,24 @@ With `-v` / `--verifica` the computed hash is compared against the one provided:
 python main.py file.exe -v 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
 ```
 
-The comparison ignores case and surrounding whitespace. The command exits with code 0 if the hash matches and 1 if it does not, so it can be used in scripts.
+The comparison ignores case and surrounding whitespace.
+Besides the bare hash, both the CLI and the GUI accept the line printed by the most common tools:
+
+| Tool | Format |
+| --- | --- |
+| `sha256sum` and similar | `HASH  file`, `HASH *file` |
+| `sha256sum --tag`, `openssl` | `SHA256 (file) = HASH`, `SHA2-256(file)= HASH` |
+| Filefinger, `Get-FileHash` | `SHA256: HASH`, `Hash : HASH`, `SHA256  HASH  file` |
+
+The algorithm is not inferred from the line: always choose it with `-c`, or from the menu in the GUI.
+
+The exit code makes the command usable in scripts:
+
+| Code | Meaning |
+| --- | --- |
+| 0 | hash computed and, with `-v`, matching |
+| 1 | the hash does not match the expected one |
+| 2 | error: unreadable file, unwritable output, invalid arguments |
 
 ### Tests
 
@@ -344,7 +386,9 @@ Two settings live in the `EXE` block at the bottom of the spec:
 - `console=False` - no console window when the GUI starts.
     With this setting CLI mode stays silent, because the executable has no stdout to print to.
     Set `console=True` if you need a command-line usable executable.
-- `icon=None` - point this at an `.ico` file to customise the executable's icon.
+- `icon='filefinger/assets/filefinger.ico'` - the executable's icon, also used for the window and the Windows taskbar.
+    It is an original drawing, made for this project without third-party material and distributed under the same MIT license.
+    To change it, just replace the file.
 
 Practical notes:
 
@@ -357,13 +401,30 @@ Practical notes:
 
 ### Notes
 
-- The output file is overwritten if it already exists.
-- If the file to process does not exist, or is not readable/writable (e.g. missing permissions, invalid path), the script exits with an error message and exit code 1 (CLI) or an on-screen warning (GUI).
+- The output file is overwritten if it already exists. It cannot be the file being processed, though: in that case the program stops with an error and leaves it untouched.
+- If the file to process does not exist, or is not readable/writable (e.g. missing permissions, invalid path), the script exits with an error message and exit code 2 (CLI) or an on-screen warning (GUI).
 - If an unsupported algorithm is specified, `argparse` automatically shows an error with the valid options.
 
 ---
 
 ## Changelog
+
+### v1.1.0
+
+**Attenzione:** gli errori della CLI ora escono con codice 2 invece di 1, il codice 1 indica solo che l'hash non corrisponde.
+
+- Aggiunta l'icona di Filefinger, usata da eseguibile, finestra e barra delle applicazioni di Windows
+- La verifica accetta anche le righe prodotte da `sha256sum`, `openssl`, `Get-FileHash` e da Filefinger stesso
+- La GUI accetta i percorsi tra virgolette, come quelli di "Copia come percorso" di Windows
+- Il file di output non può più coincidere con quello da elaborare, che veniva sovrascritto
+- Il salvataggio delle impostazioni non modifica più il resto del `.env`: prima si perdevano commenti e apici, e l'intero contenuto se il file non era in UTF-8
+- `-v` e `-o` con un valore vuoto non vengono più ignorati
+- Nella GUI risultato ed esito si aggiornano quando cambiano file, algoritmo o hash atteso, e durante il calcolo file e algoritmo sono bloccati
+- Se il salvataggio delle impostazioni fallisce restano attive quelle precedenti
+- Le schermate nascoste non sono più raggiungibili con Tab
+- Corretti il crash della CLI con nomi di file Unicode, il blocco della GUI dopo un errore imprevisto e la lettura dei `.env` con BOM
+- I messaggi di errore della GUI seguono la lingua scelta
+- Corretti nel tema scuro i colori di bordi, radio button e tendina degli algoritmi
 
 ### v1.0.0
 

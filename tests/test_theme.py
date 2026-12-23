@@ -39,5 +39,13 @@ class TestPalette(unittest.TestCase):
                 self.assertNotEqual(palette.successo, palette.errore)
 
 
+    def test_il_testo_tenue_si_legge_sullo_sfondo_della_sidebar(self) -> None:
+        """È la combinazione usata dai pulsanti disabilitati."""
+        for nome, palette in PALETTE.items():
+            with self.subTest(tema=nome):
+                self.assertNotEqual(palette.testo_tenue, palette.sfondo_sidebar)
+                self.assertNotEqual(palette.testo_tenue, palette.testo)
+
+
 if __name__ == "__main__":
     unittest.main()

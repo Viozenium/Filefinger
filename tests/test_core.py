@@ -5,11 +5,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import filefinger
 from filefinger.core import (
     ALGORITMI_SUPPORTATI,
     CHUNK_SIZE,
     calcola_hash,
+    estrai_hash,
+    pulisci_percorso,
     salva_hash,
+    stesso_file,
     verifica_hash,
 )
 
@@ -68,6 +72,12 @@ class TestCalcolaHash(BaseConFileTemporaneo):
             calcola_hash(str(self.file), "sha3")
         self.assertIn("sha3", str(contesto.exception))
 
+    def test_dimensione_dei_blocchi_non_valida(self) -> None:
+        """Con 0 non si leggerebbe nulla e l'hash sarebbe quello del file vuoto."""
+        for dimensione in (0, -1):
+            with self.subTest(chunk_size=dimensione), self.assertRaises(ValueError):
+                calcola_hash(str(self.file), chunk_size=dimensione)
+
 
 class TestAvanzamento(BaseConFileTemporaneo):
     def setUp(self) -> None:
@@ -125,6 +135,88 @@ class TestVerificaHash(unittest.TestCase):
 
     def test_stringa_vuota(self) -> None:
         self.assertFalse(verifica_hash(self.HASH, ""))
+
+    def test_formati_degli_strumenti_comuni(self) -> None:
+        for testo in (
+            f"{self.HASH}  file.bin",  # sha256sum
+            f"{self.HASH} *un file.bin",  # sha256sum, modalità binaria
+            f"\\{self.HASH} *C:\\\\cartella\\\\file.bin",  # sha256sum, percorso con \\
+            f"SHA256 (un file (1).bin) = {self.HASH}",  # sha256sum --tag
+            f"SHA2-256(file.bin)= {self.HASH}",  # openssl
+            f"SHA256: {self.HASH}",  # Filefinger
+            f"sha256:{self.HASH}",  # GitHub, Docker
+            f"Hash      : {self.HASH.upper()}",  # Get-FileHash | Format-List
+            f"SHA256          {self.HASH.upper()}       C:\\file.bin",  # Get-FileHash
+        ):
+            with self.subTest(testo=testo):
+                self.assertTrue(verifica_hash(self.HASH, f" {testo}\n"))
+                self.assertFalse(verifica_hash("0" * 64, testo))
+
+    def test_un_hash_nel_nome_del_file_non_vale_come_atteso(self) -> None:
+        """Il file corretto ha un altro hash: qui la corrispondenza sarebbe falsa."""
+        altro = "0" * 64
+        for testo in (
+            f"{altro}  {self.HASH}",
+            f"{altro} *{self.HASH}.bin",
+            f"SHA256 ({self.HASH}) = {altro}",
+            f"SHA256 (x) = {self.HASH}) = {altro}",
+            f"SHA256: {altro} {self.HASH}",
+        ):
+            with self.subTest(testo=testo):
+                self.assertFalse(verifica_hash(self.HASH, testo))
+                self.assertTrue(verifica_hash(altro, testo))
+
+    def test_testi_ambigui_non_corrispondono(self) -> None:
+        altro = "0" * 64
+        for testo in (
+            f"{self.HASH}\n{altro}",
+            f"{self.HASH}  a.bin\n{altro}  b.bin",
+            f"file.bin {self.HASH}",
+            f"{self.HASH}0",
+            self.HASH[:-1],
+        ):
+            with self.subTest(testo=testo):
+                self.assertFalse(verifica_hash(self.HASH, testo))
+
+    def test_un_formato_sconosciuto_resta_com_e(self) -> None:
+        self.assertEqual(estrai_hash("  Non un hash "), "non un hash")
+
+
+class TestVersione(unittest.TestCase):
+    def test_pyproject_e_pacchetto_coincidono(self) -> None:
+        pyproject = Path(filefinger.__file__).resolve().parent.parent / "pyproject.toml"
+        self.assertIn(
+            f'version = "{filefinger.__version__}"\n', pyproject.read_text(encoding="utf-8")
+        )
+
+
+class TestPulisciPercorso(unittest.TestCase):
+    def test_toglie_le_virgolette_di_copia_come_percorso(self) -> None:
+        for testo in ('"C:\\un file.bin"', ' "C:\\un file.bin"\n'):
+            with self.subTest(testo=testo):
+                self.assertEqual(pulisci_percorso(testo), "C:\\un file.bin")
+        self.assertEqual(pulisci_percorso('""'), "")
+
+    def test_lascia_invariati_gli_altri_percorsi(self) -> None:
+        for testo in ("", '"', "C:\\un file.bin", '"solo inizio', " spazi ", "'apici'"):
+            with self.subTest(testo=testo):
+                self.assertEqual(pulisci_percorso(testo), testo)
+
+
+class TestStessoFile(BaseConFileTemporaneo):
+    def test_percorsi_diversi_per_lo_stesso_file(self) -> None:
+        contorto = self.cartella / "." / ".." / self.cartella.name / self.file.name
+        self.assertTrue(stesso_file(str(self.file), str(contorto)))
+
+    def test_file_diversi_con_lo_stesso_contenuto(self) -> None:
+        copia = self.cartella / "copia.bin"
+        copia.write_bytes(CONTENUTO)
+        self.assertFalse(stesso_file(str(self.file), str(copia)))
+
+    def test_percorso_inesistente_o_vuoto(self) -> None:
+        for altro in (str(self.cartella / "manca.bin"), ""):
+            with self.subTest(percorso=altro):
+                self.assertFalse(stesso_file(str(self.file), altro))
 
 
 class TestSalvaHash(BaseConFileTemporaneo):
